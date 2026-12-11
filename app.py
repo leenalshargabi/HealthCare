@@ -1,4 +1,5 @@
 import math
+from functools import wraps
 from flask import Flask, render_template, request, redirect, session, url_for
 from pymongo import MongoClient
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -6,17 +7,34 @@ from datetime import datetime
 from datetime import timedelta
 from bson import ObjectId
 import matplotlib
-matplotlib.use('Agg')  # مهم لبيئة الخادم
+matplotlib.use('Agg')  # non-interactive backend, required on a server
 import matplotlib.pyplot as plt
 import io
 import base64
-import numpy as np
-import os,json
-# 
+
 app = Flask(__name__)
 app.secret_key = "super-secret"
 
-# 
+
+def login_required(role=None):
+    """Require a logged-in session, optionally restricted to one role.
+
+    Every /admin/* route used to be reachable by anyone, logged in or
+    not - including deleting users and creating databases. This closes
+    that gap.
+    """
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if "user_id" not in session:
+                return redirect("/login")
+            if role and session.get("role") != role:
+                return redirect("/")
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator
+
+
 def pages (pagNum,Collname):
     page = int(request.args.get('page',1))
     per_page = pagNum
@@ -35,10 +53,7 @@ operations_coll = db["operations"]
 doctors_coll = db["doctors"]
 news_coll = db["news"]
 departments_coll = db["departments"]
-admin_coll = db["admin"]
 rooms_coll = db["rooms"]
-emergency_rooms = db["rooms"]
-notifications_coll = db["notifications"]
 
 
 # ================= HOME =================
@@ -613,7 +628,8 @@ def doctor_dashboard():
     
 # ================= ADMIN =================
 @app.route("/admin/dashboard")
-def dashboard():    
+@login_required(role="admin")
+def dashboard():
     patientscount = len(list(patients_coll.find({})))
     doctorscount = len(list(doctors_coll.find({})))
     roomscount = len(list(rooms_coll.find({})))
@@ -626,18 +642,21 @@ def dashboard():
                            operationscount=operationscount,
                            appointmentscount=appointmentscount)
 @app.route("/admin/users")
+@login_required(role="admin")
 def view_users():
     all_users = list(users_coll.find())
-    return render_template("/admin/users.html", results=all_users)
+    return render_template("admin/users.html", results=all_users)
 
 
 @app.route("/admin/delete-user/<user_id>", methods=["POST"])
+@login_required(role="admin")
 def delete_user(user_id):
     users_coll.delete_one({"_id": ObjectId(user_id)})
     return redirect(url_for('view_users'))
 
 
 @app.route("/admin/edit-user/<user_id>", methods=["POST"])
+@login_required(role="admin")
 def edit_user(user_id):
     users_coll.update_one(
         {"_id": ObjectId(user_id)},
@@ -649,27 +668,30 @@ def edit_user(user_id):
     )
     return redirect(url_for('view_users'))
 @app.route("/admin/database")
+@login_required(role="admin")
 def database_page():
-    return render_template("/admin/database.html",db=db)
+    return render_template("admin/database.html", db=db)
 
 @app.route("/admin/add-user", methods=["POST"])
+@login_required(role="admin")
 def add_user():
     users_coll.insert_one({
-        "name": request.form["name"],
+        "fullName": request.form["name"],
         "email": request.form["email"],
         "role": request.form["role"]
     })
-    return redirect("/admin/user")
+    return redirect(url_for('view_users'))
 
 @app.route("/admin/create-db", methods=["POST"])
+@login_required(role="admin")
 def create_new_db():
     db_name = request.form.get("db_name")
-    temp_client = MongoClient("mongodb://localhost:27017/")
-    new_db = temp_client[db_name]
+    new_db = client[db_name]
     new_db["init_collection"].insert_one({"message": "Database Created"})
     return redirect(url_for('database_page'))
 
 @app.route("/admin/create-collection", methods=["POST"])
+@login_required(role="admin")
 def create_new_collection():
     col_name = request.form.get("collection_name")
     if col_name:
@@ -677,8 +699,9 @@ def create_new_collection():
     return redirect(url_for('database_page'))
 
 @app.route("/admin/reports")
+@login_required(role="admin")
 def reports():
-    
+
     u_labels, u_values = get_users_stats()
     user_chart = generate_chart(u_labels, u_values, "Users by Role", 'pie')
    
