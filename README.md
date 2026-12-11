@@ -1,207 +1,114 @@
-🏥 HealthCare System
+# 🏥 HealthCare System
 
-A Web-Based Healthcare Support System
+A web-based hospital management system built with **Flask** and **MongoDB**, developed as a Large Data Management / Python project.
 
-HealthCare is a comprehensive web application developed as a Large Data Management and Python project. The system simulates a professional hospital ecosystem where users can explore medical departments, manage doctor-patient interactions, and handle large-scale medical records efficiently.
+The app simulates a small hospital: patients can browse departments and book appointments, doctors manage their schedules, surgeries and rooms, and admins manage users and view reports — all backed by a MongoDB database (with an optional sharded/replicated cluster setup for the large-data-management side of the project).
 
+## Table of Contents
 
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+  - [1. Install dependencies](#1-install-dependencies)
+  - [2. Configure environment variables](#2-configure-environment-variables)
+  - [3. Start MongoDB](#3-start-mongodb)
+  - [4. Load the sample data](#4-load-the-sample-data)
+  - [5. Run the app](#5-run-the-app)
+- [Sample Accounts](#sample-accounts)
+- [Optional: Sharded MongoDB Cluster](#optional-sharded-mongodb-cluster)
+- [Project Structure](#project-structure)
 
+## Key Features
 
-📝 Table of Contents
+- **Patients** — sign up, log in, and get automatically matched to the next available slot with a specialist (the booking engine scans 60 days of doctor schedules and existing bookings/surgeries to find an open slot)
+- **Doctors** — view and sort their appointment schedule, see surgeries and operating room usage, browse hospital room/ER status
+- **Admins** — manage user accounts, view role/appointment reports as charts, and a small database control panel
+- **5 medical departments** — Cardiology, Neurology, Orthopedics, Dentistry, Pediatrics — each with its own specialists
+- News & announcements section, hospital room and emergency room status boards
 
-•
-🖼 System Architecture
+## Tech Stack
 
-•
-🚀 Key Features
+- **Backend:** Python (Flask), PyMongo
+- **Database:** MongoDB
+- **Frontend:** HTML5, CSS3, vanilla JavaScript
+- **Charts:** Matplotlib (rendered server-side for the admin reports page)
 
-•
-🛠 Tech Stack & Dependencies
+## Getting Started
 
-•
-⚙️ Setup and Installation
+### 1. Install dependencies
 
-•
-Prerequisites
-
-•
-Option 1: Dynamic Method (Recommended) ⚡
-
-•
-Option 2: Static Method (Manual) 🛠️
-
-•
-🔗 Cluster Initialization & Indexing
-
-
-
-•
-🚀 Running the Application
-
-
-
-
-🖼 System Architecture
-
-The following diagram illustrates the MongoDB Sharding and Replica Set architecture implemented in this project to ensure high availability and horizontal scaling.
-(Note: The architecture diagram is not included in this README. Please refer to the project documentation for the visual representation.)
-
-
-
-
-🚀 Key Features
-
-•
-Intuitive Landing Page: A streamlined entry point for healthcare services.
-
-•
-Department-Based Navigation: Specialized modules for Cardiology, Neurology, Dentistry, and Orthopedics.
-
-•
-Doctor Directory: Detailed profiles and scheduling for medical professionals.
-
-•
-Secure Authentication: Robust Sign-up and Login system for patients and staff.
-
-•
-Advanced Data Handling: MongoDB Sharding integration for managing massive datasets.
-
-•
-Modular Backend: Flask-based routing for scalable application logic.
-
-
-
-
-🛠 Tech Stack & Dependencies
-
-•
-Frontend: HTML5, CSS3, JavaScript (ES6+).
-
-•
-Backend: Python (Flask Framework).
-
-•
-Database: MongoDB (Sharding & Replica Set cluster).
-
-•
-Libraries: Flask-PyMongo, Werkzeug.
-
-Installation
-
-Install the required Python packages using pip:
-
-
+```bash
 pip install -r requirements.txt
+```
 
+### 2. Configure environment variables
 
-📈 ![MongoDB Architecture](mongodb_sharding_architecture.png)
+Copy `.env.example` to `.env` and fill in your own values:
 
+```bash
+cp .env.example .env
+```
 
+At minimum, set `SECRET_KEY` to a random string:
 
-⚙️ Setup and Installation
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
 
-This section guides you through setting up the HealthCare system, including database configuration and application dependencies.
+### 3. Start MongoDB
 
-Prerequisites
+For local development, a plain single-node MongoDB instance is enough — just make sure it's running on the port your `.env` points `MONGO_URI` at (default: `mongodb://localhost:27017/`).
 
-Ensure you have MongoDB installed and accessible on your system.
+If you want to try the sharded/replicated cluster setup this project was built around (useful for the large-data-management side of the assignment), see [Optional: Sharded MongoDB Cluster](#optional-sharded-mongodb-cluster) below, and point `MONGO_URI` at your `mongos` router instead.
 
-Option 1: Dynamic Method (Recommended) ⚡
+### 4. Load the sample data
 
-Use the provided automation script for a quick setup:
+The database starts empty. `seed_db.py` loads the sample patients, doctors, appointments, rooms, news and operations from `data/db/*.json`:
 
-1.
-Navigate to the project root directory.
+```bash
+python seed_db.py
+```
 
-2.
-Double-click RunHospitalCluster.bat.
+Run it again with `--drop` any time you want to reset back to the sample data.
 
-3.
-This will automatically launch all necessary instances (Config Servers, Shards, and Mongos) in separate terminals.
+### 5. Run the app
 
-Option 2: Static Method (Manual) 🛠️
+```bash
+python app.py
+```
 
-To manually control the cluster lifecycle, follow these steps in the command prompt:
+Visit `http://localhost:5000` (or whatever `FLASK_PORT` you set).
 
-1. Create Directory Structure
+## Sample Accounts
 
+After seeding, you can log in as any patient or doctor in `data/db/users.json` (their real email/password isn't published in this README). To get going quickly, sign up a brand-new patient account from the **Login → Patient → Create account** page — that always works, independent of the seed data.
 
-cd /d C:\Users\pc\Desktop\HealthCare-main\data\db
-mkdir config1 config2 config3 shard0 shard1
+## Optional: Sharded MongoDB Cluster
 
+The project was originally built against a small MongoDB sharded cluster (3 config servers + 2 shards + a `mongos` router) to demonstrate horizontal scaling and replica sets. This is entirely optional — the app works fine against a single local `mongod`.
 
+1. Create data directories for each node (config servers, shards).
+2. Start the config server replica set (3 nodes) and initiate it with `rs.initiate()`.
+3. Start the shard replica sets and initiate each one.
+4. Start `mongos`, pointing it at the config servers.
+5. Through `mongos`, add both shards and enable sharding on `healthcare_db`:
 
-2. Start Config Servers (Replica Set)
+   ```js
+   sh.addShard("shard0rep/localhost:2005")
+   sh.addShard("shard1rep/localhost:2007")
+   sh.enableSharding("healthcare_db")
+   sh.shardCollection("healthcare_db.patients", { "_id": "hashed" })
+   ```
+6. Point `MONGO_URI` in your `.env` at the `mongos` router's address (e.g. `mongodb://localhost:2009/`).
 
-Run these commands in 3 separate terminals:
+`RunHospitalCluster.bat` automates steps 1–4 on Windows — edit the `BASE_PATH` variable at the top of the script to match your own machine before running it.
 
-•
-Port 2001: mongod --configsvr --replSet cfRS --port 2001 --dbpath ".../config1"
+## Project Structure
 
-•
-Port 2002: mongod --configsvr --replSet cfRS --port 2002 --dbpath ".../config2"
-
-•
-Port 2003: mongod --configsvr --replSet cfRS --port 2003 --dbpath ".../config3"
-
-•
-Initialize via mongosh --port 2001 using rs.initiate().
-
-3. Start Shard Servers
-
-Run these in 2 separate terminals:
-
-•
-Shard 0 (Port 2005): mongod --shardsvr --replSet sh0RS --port 2005 --dbpath ".../shard0"
-
-•
-Shard 1 (Port 2007): mongod --shardsvr --replSet sh1RS --port 2007 --dbpath ".../shard1"
-
-•
-Initialize each shard individually using rs.initiate().
-
-4. Start Mongos (The Router)
-
-
-mongos --configdb cfRS/localhost:2001,localhost:2002,localhost:2003 --port 2009
-
-
-
-
-
-
-🔗 Cluster Initialization & Indexing
-
-After the servers are running, connect via mongosh --port 2009 to finalize the setup:
-
-
-// 1. Add Shards to the Cluster
-sh.addShard("sh0RS/localhost:2005")
-sh.addShard("sh1RS/localhost:2007")
-
-// 2. Enable Sharding for the Database
-sh.enableSharding("healthcare_db")
-sh.shardCollection("healthcare_db.patients", { "_id": "hashed" })
-
-// 3. Create Performance & Search Indexes
-use healthcare_db
-db.operations.createIndex({ "scheduling.startTime": -1 }) // Optimized Operation Sorting
-db.rooms.createIndex({ "roomNumber": 1 }, { unique: true }) // Unique Room Constraint
-db.news.createIndex({ title: "text", content: "text", category: "text" }) // Full-Text Search
-
-
-
-
-
-
-🚀 Running the Application
-
-Everything is now configured! You can start the Flask application and connect to the cluster at mongodb://localhost:2009.
-
-To run the Flask application, navigate to the project root and execute:
-
-
-python app.py   # Or your main Flask application file
-
-
-
+```
+app.py              Flask app: routes, auth, booking logic, admin panel
+seed_db.py          Loads data/db/*.json into MongoDB
+data/db/*.json      Sample data (patients, doctors, appointments, rooms, news, operations)
+templates/          Jinja2 templates
+static/             CSS, JS, images, icons
+```
