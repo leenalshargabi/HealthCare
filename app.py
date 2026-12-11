@@ -344,13 +344,34 @@ def manager_login():
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
+        full_name = request.form["name"].strip()
+        email = request.form["email"].strip().lower()
+
+        if users_coll.find_one({"email": email}):
+            return render_template("auth/signup.html",
+                                   error="An account with this email already exists.")
+
+        # A patient login needs both a users_coll entry (for the
+        # password check) AND a matching patients_coll profile - the
+        # login route looks the patient up by email after the
+        # password check. Signup used to only create the first half,
+        # so every new account hit "no medical profile is associated
+        # with this email" and could never log in.
         users_coll.insert_one({
-            "name": request.form["name"],
-            "email": request.form["email"],
-            "password": generate_password_hash(request.form["password"]),
+            "fullName": full_name,
+            "email": email,
+            "passwordHash": generate_password_hash(request.form["password"]),
             "role": "patient",
-            "created_at": datetime.now()
+            "isActive": True,
+            "createdAt": datetime.now()
         })
+
+        patients_coll.insert_one({
+            "fullName": full_name,
+            "email": email,
+            "createdAt": datetime.now()
+        })
+
         return redirect("/login/patient")
     return render_template("auth/signup.html")
 

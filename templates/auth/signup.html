@@ -11,6 +11,10 @@
 
         <h2>Create Patient Account</h2>
 
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
         <form method="POST">
             <input type="text" name="name" placeholder="Full Name" required>
             <input type="email" name="email" placeholder="Email" required>
