@@ -23,11 +23,11 @@
 
         {% if session.get('role') == 'patient' %}
             <a href="/book-appointment" class="nav-btn">Clinic Table</a>
-            <a href="/dashboard/patient_dashboard" class="nav-btn">My Appointments</a>
+            <a href="/dashboard/patient" class="nav-btn">My Appointments</a>
         {% endif %}
 
             {% if session.get('role') == 'doctor' %}
-                <a href="/dashboard/doctor_dashboard" class="nav-btn">Doctor Panel</a>
+                <a href="/dashboard/doctor" class="nav-btn">Doctor Panel</a>
             {% endif %}
 
         {% if session.get('user_id') %}
