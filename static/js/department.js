@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-\const observerOptions = {
+const observerOptions = {
     threshold: 0.1
 };
 
