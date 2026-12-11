@@ -1,4 +1,5 @@
 import math
+import os
 from functools import wraps
 from flask import Flask, render_template, request, redirect, session, url_for
 from pymongo import MongoClient
@@ -11,9 +12,12 @@ matplotlib.use('Agg')  # non-interactive backend, required on a server
 import matplotlib.pyplot as plt
 import io
 import base64
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = "super-secret"
+app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
 
 
 def login_required(role=None):
@@ -44,8 +48,14 @@ def pages (pagNum,Collname):
     has_next =total>(page*per_page)
     return allItems,has_next ,page
 
-client = MongoClient("mongodb://localhost:5000/")
-db = client["healthcare_db"]
+# This used to be hardcoded to "mongodb://localhost:5000/" - port 5000
+# is Flask's own port below, not MongoDB's (27017, or your mongos
+# router's port if you're running the sharded cluster from the README).
+MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/")
+MONGO_DB_NAME = os.environ.get("MONGO_DB_NAME", "healthcare_db")
+
+client = MongoClient(MONGO_URI)
+db = client[MONGO_DB_NAME]
 users_coll = db["users"]
 appointments_coll = db["appointments"]
 patients_coll = db["patients"]
@@ -772,4 +782,5 @@ def get_appointments_stats():
     return statuses, counts
     
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(debug=debug_mode, port=int(os.environ.get("FLASK_PORT", 5000)))
