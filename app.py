@@ -645,7 +645,14 @@ def dashboard():
 @login_required(role="admin")
 def view_users():
     all_users = list(users_coll.find())
-    return render_template("admin/users.html", results=all_users)
+    edit_user_doc = None
+    edit_id = request.args.get('edit_id')
+    if edit_id:
+        try:
+            edit_user_doc = users_coll.find_one({"_id": ObjectId(edit_id)})
+        except Exception:
+            edit_user_doc = None
+    return render_template("admin/users.html", results=all_users, edit_user=edit_user_doc)
 
 
 @app.route("/admin/delete-user/<user_id>", methods=["POST"])

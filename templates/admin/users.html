@@ -25,11 +25,8 @@
                 <td>{{ user.email }}</td>
                 <td>{{ user.role }}</td>
                 <td>
-                    <!-- <a href="/admin/users/edit_id/{{ user._id }}" class="btn-edit">Edit</a> -->
-                    <form action="/admin/edit-user/{{ user._id }}" method="POST" style="display:inline;">
-    <button type="submit" class="btn-edit" >Edit</button>
-</form>
-                   
+                    <a href="/admin/users?edit_id={{ user._id }}" class="btn-edit">Edit</a>
+
                     <form action="/admin/delete-user/{{ user._id }}" method="POST" style="display:inline;">
                         <button type="submit" class="btn-delete" onclick="return confirm('Delete?')">Delete</button>
                     </form>
@@ -43,20 +40,27 @@
 {% if request.args.get('edit_id') %}
 <div class="card" style="margin-top: 20px; border: 1px solid #2E5E99;">
     <h3>Edit User Information</h3>
-    <form action="/admin/edit-user/{{ request.args.get('edit_id') }}" method="POST">
+    {% if edit_user %}
+    <form action="/admin/edit-user/{{ edit_user._id }}" method="POST">
         <label>Full Name:</label>
-        <input type="text" name="fullName" required style="width:100%; margin-bottom:10px; padding:8px;">
-       
+        <input type="text" name="fullName" value="{{ edit_user.fullName }}" required style="width:100%; margin-bottom:10px; padding:8px;">
+
+        <label>Email:</label>
+        <input type="email" name="email" value="{{ edit_user.email }}" required style="width:100%; margin-bottom:10px; padding:8px;">
+
         <label>Role:</label>
         <select name="role" style="width:100%; margin-bottom:10px; padding:8px;">
-            <option value="admin">Admin</option>
-            <option value="doctor">Doctor</option>
-            <option value="patient">Patient</option>
+            <option value="admin" {% if edit_user.role == 'admin' %}selected{% endif %}>Admin</option>
+            <option value="doctor" {% if edit_user.role == 'doctor' %}selected{% endif %}>Doctor</option>
+            <option value="patient" {% if edit_user.role == 'patient' %}selected{% endif %}>Patient</option>
         </select>
-       
+
         <button type="submit" class="btn-edit" style="width:100%;">Save Changes</button>
         <a href="/admin/users" style="display:block; text-align:center; margin-top:10px;">Cancel</a>
     </form>
+    {% else %}
+        <p>User not found.</p>
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}
