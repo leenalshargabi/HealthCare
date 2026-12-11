@@ -736,15 +736,21 @@ def reports():
     a_labels, a_values = get_appointments_stats()
     appt_chart = generate_chart(a_labels, a_values, "Appointments Status", 'bar')
    
-    return render_template("reports.html", user_chart=user_chart, appt_chart=appt_chart)
+    return render_template("admin/reports.html", user_chart=user_chart, appt_chart=appt_chart)
 
 def generate_chart(labels, values, title, chart_type='bar'):
     plt.figure(figsize=(6, 4))
+    if chart_type == 'pie' and sum(values) == 0:
+        # matplotlib can't draw a pie with every slice at zero (e.g. a
+        # fresh database with no users yet) - fall back to a bar chart
+        # instead of crashing the whole reports page.
+        chart_type = 'bar'
+
     if chart_type == 'pie':
         plt.pie(values, labels=labels, autopct='%1.1f%%', colors=['#7BA4D0', '#2E5E99', '#0D2440'])
     else:
         plt.bar(labels, values, color='#2E5E99')
- 
+
     plt.title(title)
 
     img = io.BytesIO()
@@ -755,10 +761,9 @@ def generate_chart(labels, values, title, chart_type='bar'):
     return f"data:image/png;base64,{chart_url}"
 
 def get_users_stats():
-    # مثال: جلب عدد المستخدمين حسب الرول
-    roles = ["Admin", "Doctor", "Patient"]
+    roles = ["admin", "doctor", "patient"]
     counts = [users_coll.count_documents({"role": r}) for r in roles]
-    return roles, counts
+    return [r.capitalize() for r in roles], counts
 
 def get_appointments_stats():
     # مثال: جلب عدد المواعيد حسب الحالة
