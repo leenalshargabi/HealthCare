@@ -112,3 +112,4 @@ data/db/*.json      Sample data (patients, doctors, appointments, rooms, news, o
 templates/          Jinja2 templates
 static/             CSS, JS, images, icons
 ```
+ 
