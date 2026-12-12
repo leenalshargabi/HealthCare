@@ -343,7 +343,7 @@ def manager_login():
                 session["user_id"] = str(user["_id"])
                 session["role"] = "admin"
                 session["name"] = user.get("fullName", "Admin")
-                return redirect("/dashboard/manager")
+                return redirect("/admin/dashboard")
             else:
                 return "Password is not correct."
         else:
